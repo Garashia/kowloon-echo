@@ -7,18 +7,24 @@ function createLiteView(canvas){
   bg.src='assets/city-pano.webp';sheet.src='assets/runner-sheet.webp';
   const loaded=Promise.all([bg.decode(),sheet.decode()]);
   const PI2=PI*2,wrap=a=>atan2(sin(a),cos(a)),glows={};
-  let w,h,level,time=0,angle=0,rad=18,lean=0,arcs=[],burst=[];
+  let w,h,level,time=0,angle=0,rad=18,lean=0,speed=0,arcs=[],burst=[];
   const pieces=[],reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
   function resize(){
     w=innerWidth;h=innerHeight;
     const d=min(1.65,devicePixelRatio,Math.sqrt(1700000/(w*h)));
     canvas.width=Math.round(d*w);canvas.height=Math.round(d*h);ctx.setTransform(d,0,0,d,0,0);
     cam.aspect=w/h;cam.fov=w<h?54:50;cam.updateProjectionMatrix();
+    vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
   }
   function point(x,y,z){
     const e=vp.elements,q=e[3]*x+e[7]*y+e[11]*z+e[15];
     V.set(x,y,z).applyMatrix4(vp);
     return [(V.x+1)*w/2,(1-V.y)*h/2,cam.projectionMatrix.elements[5]*h/(2*q)];
+  }
+  function project(x,y,z){
+    const q=V.set(x,y,z).applyMatrix4(vp);
+    return {x:(q.x+1)*w/2,y:(1-q.y)*h/2,
+      visible:abs(q.z)<=1&&abs(q.x)<=1&&abs(q.y)<=1};
   }
   function poly(col,pts){
     ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
@@ -45,7 +51,7 @@ function createLiteView(canvas){
     ctx.drawImage(glows[col],x-r,y-r*k,r*2,r*k*2);
   }
   function init(s){
-    level=s;time=0;angle=0;lean=0;rad=18;arcs=[];burst=[];pieces.length=0;resize();
+    level=s;time=0;angle=0;lean=0;speed=0;rad=18;arcs=[];burst=[];pieces.length=0;resize();
     const part=(a,r,u,l,horizontal,bridge=false,cap=false)=>{
       const sa=sin(a),ca=cos(a);
       const at=(m,n,y=0)=>{
@@ -144,16 +150,17 @@ function createLiteView(canvas){
       poly(a.gold?'#fff383':'#b2ffff',[[x,cy-z*1.5],[x+z,cy],[x,cy+z*1.5],[x-z,cy]]);
       poly(a.gold?'#ffac2b':'#51ebe3',[[x,cy-z*1.5],[x+z,cy],[x,cy+z*1.5]]);
     }else if(o.kind===1){
-      const cy=y-r*(.95+.1*sin(time*4+a.index));
-      glow('#ff1838',x,cy,r*1.29);glow('#ff1838',x,y,r,.4);
-      ellipse('#ff4b51',x,cy,.76*r,.76*r,max(.8,r*.039));
-      ctx.save();ctx.translate(x,cy);ctx.scale(r,r);
+      const [cx,cy,size]=point(a.x,1.04+.105*sin(time*3.7+a.index),a.z);
+      const tint=a.marked?'#ffb32d':'#ff233e';
+      glow(tint,cx,cy,size*1.61);glow(tint,x,y,r*1.25,.4);
+      ellipse(tint,cx,cy,.88*size,.88*size,max(1.45,size*.083));
+      ctx.save();ctx.translate(cx,cy);ctx.scale(size,size);
       for(const d of [1,-1]){
         ctx.scale(d,1);
-        poly('#fb183b',[[0,0],[.9,-.89],[.68,.07],[1,.73],[.38,.34],[0,.65]]);
+        poly(tint,[[0,0],[.9,-.89],[.68,.07],[1,.73],[.38,.34],[0,.65]]);
         poly('#190e2c',[[0,-.72],[.7,-.09],[.18,.58],[0,.65]]);
         poly('#59203c',[[0,-.72],[.7,-.09],[0,-.32]]);
-        poly('#ff1534',[[.04,.04],[.59,-.18],[.34,.12],[.09,.16]]);
+        poly(tint,[[.04,.04],[.59,-.18],[.34,.12],[.09,.16]]);
       }
       poly('#fff8c2',[[0,-.12],[.08,.13],[0,.34],[-.08,.14]]);ctx.restore();
     }else{
@@ -171,9 +178,11 @@ function createLiteView(canvas){
     const damp=n=>1-Math.exp(-n*dt);
     time+=dt;angle+=wrap(p.a-angle)*damp(10);rad+=(p.r-rad)*damp(11);
     lean+=(side-lean)*damp(6);
-    const ca=cos(angle),sa=sin(angle),dist=rad+9,focus=rad-(port?1.35:3.1);
-    cam.position.set(sa*dist,port?9.8:8.6,ca*dist);
-    cam.lookAt(sa*focus+ca*lean*(port?1.9:2.7),port?.56:0,ca*focus-sa*lean*(port?1.9:2.7));
+    speed+=((s.started?1:0)-speed)*damp(9);
+    const ca=cos(angle),sa=sin(angle),dist=rad+9+(port?1.55:.78)*speed,focus=rad-(port?1.35:3.1);
+    const offset=port?1.9+.44*speed:2.7;
+    cam.position.set(sa*dist,port?9.8+1.85*speed:8.6+.84*speed,ca*dist);
+    cam.lookAt(sa*focus+ca*lean*offset,port?.56:0,ca*focus-sa*lean*offset);
     cam.updateMatrixWorld();vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
     const sh=max(h,w*9/16)*1.06,sw=sh*bg.naturalWidth/bg.naturalHeight;
     const off=(sw-w)*.5+(reduced?0:(sin(angle*3)*.13-lean*.12)*h);
@@ -197,5 +206,5 @@ function createLiteView(canvas){
     }
     burst=burst.filter(b=>b.age<.38);
   }
-  return {loaded,resize,draw,init,effect,measure(){}};
+  return {loaded,resize,draw,init,effect,project,measure(){}};
 }

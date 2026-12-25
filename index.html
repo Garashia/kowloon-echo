@@ -8,7 +8,7 @@
 <title>九龍残響 — KOWLOON ECHO</title>
 <link rel="icon" href="assets/mark.svg">
 <link rel="preload" as="image" href="assets/kowloon.webp">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1.2">
 </head>
 <body>
 <svg width="0" height="0" class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -24,7 +24,7 @@
 <symbol id="arrow" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m12 4 10 13-10-4-10 4Z"/></symbol>
 <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
 </defs></svg>
-<main id="app" data-mode="menu">
+<main id="app" data-mode="menu" data-control="stick">
   <section id="title">
     <div class="art"></div><div class="veil"></div><div id="embers"></div>
     <div class="branding"><svg viewBox="0 0 60 60"><path d="M30 1 58 17v25L30 59 2 43V17Z M30 9 9 21v18l21 12 21-12V21Z" fill-rule="evenodd"/><path d="m31 13-18 11v7l10-6-9 12 9 5 7-10 8 10 8-5-10-12 10 6v-7l-15-9-7 10Z"/></svg><div>九龍送電局<small>KOWLOON POWER</small></div></div>
@@ -37,37 +37,49 @@
       </div>
     </div>
     <div class="best"><svg><use href="#trophy"/></svg> BEST SCORE <strong id="high">000000</strong></div>
-    <div class="build">VER. 1.1 <em></em></div>
+    <div class="build">VER. 1.2 <em></em></div>
   </section>
   <canvas id="world" aria-label="九龍城砦の三重回廊"></canvas>
   <div id="shading"></div>
   <section id="gameHUD" hidden>
+    <canvas id="markers" aria-hidden="true"></canvas>
     <div id="objective">
-      <div class="sector"><em></em><span id="floor"></span><b id="place"></b></div>
-      <div class="delivery"><svg><use href="#bolt"/></svg>送電 <strong id="progress">0</strong><i id="unbanked"></i><small id="goal">/ 24</small></div>
-      <div id="track"><div id="carry"></div><div id="done"></div></div>
-      <div class="hp"><i></i><i></i><i></i><b id="points">000000</b></div>
+      <div class="sector"><span id="floor"></span><b id="place"></b></div>
+      <div class="delivery">送電済み<strong id="progress">0</strong><small id="goal">/ 24</small></div>
+      <div id="track"><div id="done"></div></div>
+      <div class="hp"><span>体力</span><i>♥</i><i>♥</i><i>♥</i><b id="points">0</b>pt</div>
+      <div id="condition"><b></b><span></span><i></i></div>
     </div>
-    <div id="timer"><small>TIME</small><span id="clock">01:45</span></div>
-    <div class="mapbox"><canvas id="map" width="336" height="336"></canvas></div>
-    <div id="prompt"><b>方向を選んで出発</b><span>光を集めて「放電」で送電</span></div>
-    <div id="notice" role="status"></div>
-    <div id="hazard" hidden>断線まで <strong></strong> 秒　放電！<i></i></div>
-    <div id="buff"><b></b><i></i></div>
+    <div id="timer"><small>残り時間</small><span id="clock">01:45</span></div>
+    <button id="mapBtn" class="mapbox" aria-label="時間を止めて全体マップを開く">
+      <canvas id="map" width="400" height="400"></canvas><svg><use href="#expand"/></svg>
+      <span class="legend"><b>▲</b>自分 <b>●</b>敵 <b>◆</b>光</span>
+    </button>
+    <div id="prompt" role="status"><b></b><span></span><i></i></div>
+    <div id="hazard" hidden>断線まで <strong></strong> 秒<i></i></div>
+    <div id="route"></div>
+    <div id="stick" role="group" aria-label="移動スティック">
+      <div class="dial"></div>
+      <svg data-axis="up"><use href="#arrow"/></svg>
+      <svg data-axis="left"><use href="#arrow"/></svg>
+      <svg data-axis="right"><use href="#arrow"/></svg>
+      <svg data-axis="down"><use href="#arrow"/></svg>
+      <div id="thumb"></div>
+    </div>
     <div id="pad">
       <button data-dir="up" aria-label="内側へ"><svg><use href="#arrow"/></svg></button>
       <button data-dir="left" aria-label="左へ"><svg><use href="#arrow"/></svg></button>
       <button data-dir="right" aria-label="右へ"><svg><use href="#arrow"/></svg></button>
       <button data-dir="down" aria-label="外側へ"><svg><use href="#arrow"/></svg></button>
     </div>
-    <div class="approach left" hidden>◀</div><div class="approach right" hidden>▶</div>
     <div id="charge">
-      <div id="combo"><span>0</span> 連 <b>×1</b></div>
-      <button id="bank" aria-label="放電して得点を確定"><svg><use href="#bolt"/></svg>放電<strong>+0</strong></button>
+      <div id="combo"><span id="unbanked">0</span>個 <b>×1</b></div>
+      <button id="bank"><span>放電</span><strong>光なし</strong><small></small></button>
     </div>
   </section>
   <div id="flash"></div>
   <nav id="utility">
+    <button id="settings" aria-label="設定"><svg viewBox="0 0 24 24"><path d="M2 6h4m4 0h12M2 12h11m4 0h5M2 18h5m4 0h11"/><circle cx="8" cy="6" r="2.2"/><circle cx="15" cy="12" r="2.2"/><circle cx="9" cy="18" r="2.2"/></svg>設定</button>
     <button id="audio" aria-label="音をオンにする"><svg><use href="#mute"/></svg></button>
     <button id="full" aria-label="全画面表示"><svg><use href="#expand"/></svg></button>
     <button id="pauseBtn" aria-label="一時停止" hidden><svg><use href="#pause"/></svg></button>
@@ -84,11 +96,14 @@
 </main>
 <script defer src="assets/three.min.js"></script>
 <script defer src="src/audio.js"></script>
-<script defer src="src/relay.js"></script>
+<script defer src="src/relay.js?v=1.2"></script>
 <script defer src="src/city.js"></script>
 <script defer src="src/runner.js"></script>
-<script defer src="src/scene.js"></script>
-<script defer src="src/lite.js"></script>
-<script defer src="src/game.js?v=1.1"></script>
+<script defer src="src/scene.js?v=1.2"></script>
+<script defer src="src/lite.js?v=1.2"></script>
+<script defer src="src/predict.js?v=1.2"></script>
+<script defer src="src/radar.js?v=1.2"></script>
+<script defer src="src/guidance.js?v=1.2"></script>
+<script defer src="src/game.js?v=1.2"></script>
 </body>
 </html>

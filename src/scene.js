@@ -154,19 +154,20 @@ function createView(canvas) {
   }
   // Floating sentinels, dark ceramic armour with a split vermilion visor.
   function sentinel(){
-    const g=new T.Group(),geo=new T.OctahedronGeometry(1),mat=new T.MeshToonMaterial({color:0x21102b,emissive:0x160921}),
-      shine=new T.MeshBasicMaterial({color:0xff1c23}),ivory=new T.MeshBasicMaterial({color:0xffdbb8});
+    const g=new T.Group(),geo=new T.OctahedronGeometry(1),mat=new T.MeshToonMaterial({color:0x21102b,emissive:0x160921,fog:false}),
+      shine=new T.MeshBasicMaterial({color:0xff1c23,fog:false}),ivory=new T.MeshBasicMaterial({color:0xfff5dc,fog:false});
+    g.userData.visor=shine;
     for(const d of [-1,1]){
       function part(x,y,z,w,h,l,tilt,m){
         const o=new T.Mesh(geo,m);o.position.set(d*x,y,z);o.scale.set(w,h,l);o.rotation.z=d*tilt;g.add(o);
       }
-      part(.19,0,0,.48,.69,.5,-.26,mat);part(.245,.04,.38,.34,.104,.13,.33,shine);
-      part(.57,.29,.04,.17,.62,.31,-.56,shine);
-      part(.54,.28,.15,.135,.46,.22,-.56,mat);
+      part(.19,0,0,.48,.69,.5,-.26,mat);part(.245,.04,.38,.34,.157,.16,.33,shine);
+      part(.57,.29,.04,.198,.62,.31,-.56,shine);
+      part(.54,.28,.15,.107,.44,.21,-.56,mat);
       part(.63,-.31,-.09,.135,.53,.21,.72,shine);
     }
     const eye=new T.Mesh(geo,ivory);eye.scale.set(.1,.22,.14);eye.position.z=.44;g.add(eye);
-    const hoop=new T.Mesh(new T.TorusGeometry(.81,.024,5,22),shine);hoop.position.z=-.15;g.add(hoop);
+    const hoop=new T.Mesh(new T.TorusGeometry(.87,.044,5,32),shine);hoop.position.z=-.15;g.add(hoop);
     scene.add(g);return g;
   }
   const guards=Array.from({length:5},sentinel);
@@ -190,10 +191,17 @@ function createView(canvas) {
       if(j%2===0)light(a.x,.2,a.z,w*13,c);
     }
   }
+  let w,h;
   function resize(){
-    const w=innerWidth,h=innerHeight;
+    w=innerWidth;h=innerHeight;
     renderer.setPixelRatio(min(pixelLimit,devicePixelRatio,Math.sqrt(2050000/(w*h))));
     renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?68:57;camera.updateProjectionMatrix();
+  }
+  // The overlay uses CSS screen pixels, independently of dynamic render resolution.
+  function project(x,y,z){
+    const q=v.set(x,y,z).project(camera);
+    return {x:(q.x+1)*w/2,y:(1-q.y)*h/2,
+      visible:Math.abs(q.z)<=1&&Math.abs(q.x)<=1&&Math.abs(q.y)<=1};
   }
   resize();
   function init(s){
@@ -220,10 +228,13 @@ function createView(canvas) {
     angle+=wrap(p.a-angle)*damp(10);rad+=(p.r-rad)*damp(11);
     const dir=p.dir,side=dir==='right'?1:dir==='left'?-1:0;
     lean+=(side-lean)*damp(6);
-    const offset=portrait?1.45:2.25,dist=rad+(portrait?6.15:5.7),focus=rad-(portrait?1.55:2.95);
+    // Pull upward over the outer lane; the first row of balconies starts at r=25.
+    const offset=portrait?1.45+.46*speed:2.25;
+    const dist=min(24.48,rad+(portrait?6.15+1.35*speed:5.7+.66*speed));
+    const focus=rad-(portrait?1.55:2.95);
     const ca=cos(angle),sa=sin(angle);
     shock*=Math.exp(-7*dt);
-    camera.position.set(sa*dist,portrait?6.65:5.8,ca*dist);
+    camera.position.set(sa*dist,portrait?6.65+1.6*speed:5.8+.66*speed,ca*dist);
     if(shock>.001&&!reduced)camera.position.add(v.set(random()-.5,random()-.5,random()-.5).multiplyScalar(shock));
     camera.lookAt(sa*focus+ca*lean*offset,portrait?.6:.19,ca*focus-sa*lean*offset);
     if(!reduced)camera.rotateZ(-lean*.026);
@@ -246,10 +257,11 @@ function createView(canvas) {
     }
     for(let i=0;i<guards.length;i++){
       const o=guards[i],m=s.foes[i];o.visible=!!m&&m.wait<=0;if(!o.visible)continue;
-      const y=1.04+.145*sin(t*3.7+i);
-      o.position.set(m.x,y,m.z);o.rotation.set(-.2,angle,sin(t*2+i)*.12,'YXZ');
-      light(m.x,y,m.z,2.5,0xff0a13);light(m.x,.06,m.z,2.4,0xff0022,true);
-      tmp.position.set(m.x,.071,m.z);tmp.rotation.set(-PI/2,0,0);tmp.scale.setScalar(1.55+.12*sin(5*t));append(ring,m.marked?0xffd48b:red);
+      const y=1.04+.105*sin(t*3.7+i),glare=m.marked?0xff9b16:0xff0a28;
+      o.userData.visor.color.set(m.marked?0xffbc38:0xff243e);
+      o.position.set(m.x,y,m.z);o.quaternion.copy(camera.quaternion);o.rotateZ(sin(t*2+i)*.1);
+      light(m.x,y,m.z,3.35,glare);light(m.x,.06,m.z,2.75,glare,true);
+      tmp.position.set(m.x,.071,m.z);tmp.rotation.set(-PI/2,0,0);tmp.scale.setScalar(1.69+.12*sin(5*t));append(ring,m.marked?0xffd48b:red);
     }
     const arc=s.power>0?0xffed67:s.shield>0?0xe2faff:0x65fff1;
     tmp.position.set(p.x,.064,p.z);tmp.rotation.set(-PI/2,0,0);tmp.scale.setScalar(s.power||s.shield?1.79:1.24);append(ring,arc);
@@ -288,5 +300,5 @@ function createView(canvas) {
       evalTime=0;frames=0;
     }
   }
-  return {init,draw,effect,resize,measure};
+  return {init,draw,effect,resize,measure,project};
 }

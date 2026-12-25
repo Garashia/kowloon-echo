@@ -195,7 +195,7 @@ const Relay = (() => {
           if(s.power>0){kill(m);continue}
           if(s.shield===0){
             s.hp--;s.shield=3;const count=s.cargo.length;loseCargo();
-            send('hit',{count});
+            send('hit',{count,index:m.index});
             if(!s.hp)return finish('lost');
             continue;
           }

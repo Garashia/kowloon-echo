@@ -232,3 +232,37 @@ test('Expiry is terminal and cannot bank leftover items',()=>{
   assert.equal(s.ended,'time');
   assert.equal(events.at(-1).result,'time');
 });
+
+const predictorSource=fs.readFileSync(path.join(__dirname,'src/predict.js'),'utf8');
+const createPrediction=Function('Relay',predictorSource+'\nreturn createPrediction;')(Relay);
+test('The forecast stays quiet at rest and while gold protects the player',()=>{
+  const {s}=create();
+  const predict=createPrediction(s);
+  assert.equal(predict(),null);
+  s.direction('right');
+  for(let i=0;i<225;i++)s.tick(1/90);
+  assert.ok(s.power>1.65);
+  assert.equal(predict(),null);
+});
+test('Prediction identifies the attacker, leaves play untouched and suggests a safe turn',()=>{
+  const approach=()=>play(2,[[0,'right']],{fps:90,seconds:1});
+  const {s,events}=approach();
+  const before=JSON.stringify([s,events]);
+  const predict=createPrediction(s),risk=predict();
+  assert.ok(risk && risk.seconds>0 && risk.seconds<=1.65);
+  assert.deepEqual(predict(),risk);
+  assert.equal(JSON.stringify([s,events]),before);
+
+  const start=s.clock;
+  for(let i=0;i<149 && s.hp===3;i++)s.tick(1/90);
+  assert.equal(s.hp,2);
+  assert.ok(Math.abs(s.clock-start-risk.seconds)<1e-6);
+  const attacker=s.foes[risk.index];
+  assert.ok(Math.hypot(attacker.x-s.p.x,attacker.z-s.p.z)<1.13);
+
+  const alternate=approach().s;
+  assert.equal(risk.escape,inverse[alternate.p.dir]);
+  alternate.direction(risk.escape);
+  for(let i=0;i<149;i++)alternate.tick(1/90);
+  assert.equal(alternate.hp,3);
+});
