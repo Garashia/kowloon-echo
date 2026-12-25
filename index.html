@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#06141b">
+<meta name="description" content="走った道が、武器になる。電力を失った巨大城砦を駆ける、スマホ対応の3D迷宮アクション。">
+<title>九龍残響 — KOWLOON ECHO</title>
+<link rel="icon" href="assets/mark.svg">
+<link rel="preload" as="image" href="assets/kowloon.webp">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2 4v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v15M5 9h4M5 12h4m6-3h4m-4 3h4"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M2 9v6h4l6 5V4L6 9Z" fill="currentColor" stroke="none"/><path d="M15 8q4 4 0 8M18 5q7 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M2 9v6h4l6 5V4L6 9Z" fill="currentColor" stroke="none"/><path d="M16 9l6 6m0-6-6 6"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 10V3h7m4 0h7v7m0 4v7h-7m-4 0H3v-7"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 4v16M16 4v16" stroke-width="4.5"/></symbol>
+<symbol id="bolt" viewBox="0 0 24 24"><path d="M12 1h7l-6 9h7L5 24l4-11H3Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="trophy" viewBox="0 0 24 24"><path d="M6 3h12v5q0 7-6 8-6-1-6-8ZM6 5H2q0 7 6 7m10-7h4q0 7-6 7m-4 4v5m-5 0h10"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m12 4 10 13-10-4-10 4Z"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+</defs></svg>
+<main id="app" data-mode="menu">
+  <section id="title">
+    <div class="art"></div><div class="veil"></div><div id="embers"></div>
+    <div class="branding"><svg viewBox="0 0 60 60"><path d="M30 1 58 17v25L30 59 2 43V17Z M30 9 9 21v18l21 12 21-12V21Z" fill-rule="evenodd"/><path d="m31 13-18 11v7l10-6-9 12 9 5 7-10 8 10 8-5-10-12 10 6v-7l-15-9-7 10Z"/></svg><div>九龍送電局<small>KOWLOON POWER</small></div></div>
+    <div class="menu">
+      <h1><img src="assets/title.svg" alt="九龍残響"></h1>
+      <div class="enTitle"><b></b><strong>KOWLOON ECHO</strong><b></b></div>
+      <div class="actions">
+        <button class="action primary" id="start"><svg><use href="#play"/></svg>ゲーム開始<small>START</small></button>
+        <button class="action" id="manual"><svg><use href="#book"/></svg>遊び方<small>HOW TO PLAY</small></button>
+      </div>
+    </div>
+    <div class="best"><svg><use href="#trophy"/></svg> BEST SCORE <strong id="high">000000</strong></div>
+    <div class="build">VER. 1.0 <em></em></div>
+  </section>
+  <canvas id="world" aria-label="九龍城砦の三重回廊"></canvas>
+  <div id="shading"></div>
+  <section id="gameHUD" hidden>
+    <div id="objective">
+      <div class="sector"><em></em><span id="floor"></span><b id="place"></b></div>
+      <div class="delivery"><svg><use href="#bolt"/></svg>送電 <strong id="progress">0</strong><i id="unbanked"></i><small id="goal">/ 24</small></div>
+      <div id="track"><div id="carry"></div><div id="done"></div></div>
+      <div class="hp"><i></i><i></i><i></i><b id="points">000000</b></div>
+    </div>
+    <div id="timer"><small>TIME</small><span id="clock">01:45</span></div>
+    <div class="mapbox"><canvas id="map" width="336" height="336"></canvas></div>
+    <div id="prompt"><b>方向を選んで出発</b><span>光を集めて「放電」で送電</span></div>
+    <div id="notice" role="status"></div>
+    <div id="hazard" hidden>断線まで <strong></strong> 秒　放電！<i></i></div>
+    <div id="buff"><b></b><i></i></div>
+    <div id="pad">
+      <button data-dir="up" aria-label="内側へ"><svg><use href="#arrow"/></svg></button>
+      <button data-dir="left" aria-label="左へ"><svg><use href="#arrow"/></svg></button>
+      <button data-dir="right" aria-label="右へ"><svg><use href="#arrow"/></svg></button>
+      <button data-dir="down" aria-label="外側へ"><svg><use href="#arrow"/></svg></button>
+    </div>
+    <div class="approach left" hidden>◀</div><div class="approach right" hidden>▶</div>
+    <div id="charge">
+      <div id="combo"><span>0</span> 連 <b>×1</b></div>
+      <button id="bank" aria-label="放電して得点を確定"><svg><use href="#bolt"/></svg>放電<strong>+0</strong></button>
+    </div>
+  </section>
+  <div id="flash"></div>
+  <nav id="utility">
+    <button id="audio" aria-label="音をオンにする"><svg><use href="#mute"/></svg></button>
+    <button id="full" aria-label="全画面表示"><svg><use href="#expand"/></svg></button>
+    <button id="pauseBtn" aria-label="一時停止" hidden><svg><use href="#pause"/></svg></button>
+  </nav>
+  <div id="overlay" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="heading">
+      <button id="close" aria-label="閉じる"><svg><use href="#cross"/></svg></button>
+      <div class="kicker"></div><h2 id="heading"></h2>
+      <div id="details"></div>
+      <div id="options"></div>
+    </div>
+  </div>
+  <div id="loading" hidden><img src="assets/mark.svg" alt="">回廊に接続中<span>CONNECTING</span></div>
+</main>
+<script defer src="assets/three.min.js"></script>
+<script defer src="src/audio.js"></script>
+<script defer src="src/relay.js"></script>
+<script defer src="src/city.js"></script>
+<script defer src="src/runner.js"></script>
+<script defer src="src/scene.js"></script>
+<script defer src="src/game.js"></script>
+</body>
+</html>
