@@ -38,7 +38,7 @@
 
 ## 実行と検証
 
-WebGL 2 対応ブラウザで動作。Three.js r180、フォント、キービジュアルは同梱。通信対戦、サインイン、サーバーへのスコア送信はない。保存可能な場合、最高得点だけをブラウザの localStorage に記録する。
+WebGL 2 対応ブラウザで3D表示。WebGL 2 が無効な場合は、Three.js のカメラで回廊を投影し、同じ3Dモデルから描き出した背景と走行アニメーションを使う軽量表示に切り替わる。操作とルールは共通。Three.js r180、フォント、キービジュアルは同梱。通信対戦、サインイン、サーバーへのスコア送信はない。保存可能な場合、最高得点だけをブラウザの localStorage に記録する。
 
 リポジトリのルートで以下を実行し、ブラウザで [ローカル版](http://localhost:8000/) を開く。ゲームの起動にビルド作業は不要。
 
@@ -56,6 +56,7 @@ node --test relay-test.cjs
 | --- | --- |
 | [src/relay.js](src/relay.js) | 回廊の接続、敵の経路、ターン予約、閉回路、得点 |
 | [src/scene.js](src/scene.js) | カメラ、路面、追跡機、光、放電の演出 |
+| [src/lite.js](src/lite.js) | WebGL 2 が無効な環境向けの描画 |
 | [src/city.js](src/city.js) | 集合住宅、看板、外壁、配管、深部の霧 |
 | [src/runner.js](src/runner.js) | リンの立体形状、輪郭と陰影、走行モーション |
 | [src/audio.js](src/audio.js) | Web Audio で合成する楽曲「Rain on Tin」と効果音 |

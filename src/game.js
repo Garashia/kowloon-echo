@@ -101,7 +101,12 @@ async function begin(stage=0,score=0,hp=3){
   cancelAnimationFrame(anim);loading=true;hideDialog();$('loading').hidden=false;
   audio.fx('menu');await new Promise(f=>requestAnimationFrame(()=>requestAnimationFrame(f)));
   try{
-    if(!view)view=createView($('world'));
+    if(!view){
+      const canvas=$('world');
+      const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
+      view=gl?createView(canvas):createLiteView(canvas);
+      if(view.loaded)await view.loaded;
+    }
     game=Relay.make(stage,score,hp,onEvent);view.init(game);
     screen('game');$('floor').textContent=game.zone.floor+'F';$('place').textContent=game.zone.name;
     $('goal').textContent='/ '+game.zone.goal;
@@ -111,7 +116,7 @@ async function begin(stage=0,score=0,hp=3){
     last=performance.now();anim=requestAnimationFrame(frame);
   }catch(e){
     console.error(e);screen('menu');
-    dialog('DISPLAY ERROR','起動できませんでした','<p>WebGL 2 が使えるブラウザで開き、ページを再読み込みしてください。</p>',[['再読み込み','RELOAD',()=>location.reload()]],hideDialog);
+    dialog('DISPLAY ERROR','起動できませんでした','<p>通信環境を確認して、ページを再読み込みしてください。</p>',[['再読み込み','RELOAD',()=>location.reload()]],hideDialog);
   }finally{loading=false;$('loading').hidden=true}
 }
 $('start').onclick=()=>begin();$('manual').onclick=manual;
